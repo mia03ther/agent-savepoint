@@ -108,8 +108,8 @@ SPEC.md                # v0.1 spec: what it does, what it does NOT do, weekend t
 
 ## Community / 社区
 
-- Community: [LINUX DO](https://linux.do) — this project is shared on
-  LINUX DO, see the launch post (link added after the post is approved).
+- Community: [LINUX DO](https://linux.do) — launch post:
+  [【开源】agent-savepoint](https://linux.do/t/topic/3322666)
 
 ## License / 许可证
 
