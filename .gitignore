@@ -1,0 +1,9 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+*.pyc
+# NOTE: .checkpoint/ is intentionally NOT ignored.
+# Checkpoints are meant to be committed and resumed from.
