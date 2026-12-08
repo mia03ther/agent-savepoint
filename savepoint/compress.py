@@ -1,4 +1,4 @@
-"""`checkpoint compress`: fixed-budget extractive compression, no LLM.
+"""`savepoint compress`: fixed-budget extractive compression, no LLM.
 
 Priority (kept first, dropped last):
   1. goal, decisions, open questions — always kept in full
@@ -8,7 +8,7 @@ Priority (kept first, dropped last):
 
 Reports exactly what was dropped and a fidelity score
 (kept_chars / total_chars). Output: `handoff.compressed.json` and
-`HANDOFF.compressed.md` next to the original checkpoint.
+`HANDOFF.compressed.md` next to the original savepoint.
 """
 
 from __future__ import annotations
@@ -87,23 +87,23 @@ def compress_record(record: dict, budget_tokens: int = 2000, budget: int | None 
     return compressed, report
 
 
-def compress(cwd: Path, checkpoint_dir: Path | None, budget: int) -> int:
-    if checkpoint_dir is None:
-        checkpoint_dir = util.latest_checkpoint(cwd)
-    if checkpoint_dir is None or not (checkpoint_dir / "handoff.json").is_file():
-        print("no checkpoint found under .checkpoint/", file=sys.stderr)
+def compress(cwd: Path, savepoint_dir: Path | None, budget: int) -> int:
+    if savepoint_dir is None:
+        savepoint_dir = util.latest_savepoint(cwd)
+    if savepoint_dir is None or not (savepoint_dir / "handoff.json").is_file():
+        print("no savepoint found under .savepoint/", file=sys.stderr)
         return 2
-    record = util.load_record(checkpoint_dir)
+    record = util.load_record(savepoint_dir)
     compressed, report = compress_record(record, budget)
     # Write compressed siblings without touching the original.
     import json
-    with open(checkpoint_dir / "handoff.compressed.json", "w",
+    with open(savepoint_dir / "handoff.compressed.json", "w",
               encoding="utf-8") as f:
         json.dump(compressed, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    (checkpoint_dir / "HANDOFF.compressed.md").write_text(
+    (savepoint_dir / "HANDOFF.compressed.md").write_text(
         render_handoff(compressed), encoding="utf-8")
-    print(f"checkpoint: {record.get('id')}")
+    print(f"savepoint: {record.get('id')}")
     print(f"budget: {budget} tokens (~{budget * 4} chars); "
           f"compressed to ~{report['estimated_tokens']} tokens; "
           f"fidelity {report['fidelity']}")

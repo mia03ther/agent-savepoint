@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Codex auto-checkpoint wrapper (example).
-# Usage: ./codex-auto-checkpoint.sh <codex args...>
+# Codex auto-savepoint wrapper (example).
+# Usage: ./codex-auto-savepoint.sh <codex args...>
 # Runs codex, then snapshots whatever it touched — including on crash
-# or rate-limit death (the `checkpoint snapshot --auto` runs even when
+# or rate-limit death (the `savepoint snapshot --auto` runs even when
 # codex exits non-zero, which is exactly the point: the outgoing agent
 # never has to remember to save).
 #
@@ -13,8 +13,8 @@ set -u
 codex "$@"
 CODE="$?"
 
-if command -v checkpoint >/dev/null 2>&1; then
-  checkpoint snapshot --auto --agent codex \
+if command -v savepoint >/dev/null 2>&1; then
+  savepoint snapshot --auto --agent codex \
     --note "codex wrapper exit code $CODE" >/dev/null 2>&1 || true
 fi
 

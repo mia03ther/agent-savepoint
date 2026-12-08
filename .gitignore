@@ -5,5 +5,5 @@ dist/
 .venv/
 .pytest_cache/
 *.pyc
-# NOTE: .checkpoint/ is intentionally NOT ignored.
-# Checkpoints are meant to be committed and resumed from.
+# NOTE: .savepoint/ is intentionally NOT ignored.
+# Savepoints are meant to be committed and resumed from.

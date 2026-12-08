@@ -1,4 +1,4 @@
-"""Smoke tests for blackbox-handoff v0.1. Stdlib only.
+"""Smoke tests for agent-savepoint v0.1. Stdlib only.
 
 Run:  python -m unittest discover -s tests -v
 """
@@ -12,10 +12,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from checkpoint import compress as compress_mod  # noqa: E402
-from checkpoint import snapshot as snapshot_mod  # noqa: E402
-from checkpoint import verify as verify_mod  # noqa: E402
-from checkpoint import resume as resume_mod  # noqa: E402
+from savepoint import compress as compress_mod  # noqa: E402
+from savepoint import snapshot as snapshot_mod  # noqa: E402
+from savepoint import verify as verify_mod  # noqa: E402
+from savepoint import resume as resume_mod  # noqa: E402
 
 
 def _git(*args, cwd):
@@ -23,7 +23,7 @@ def _git(*args, cwd):
                    capture_output=True, text=True)
 
 
-class CheckpointTest(unittest.TestCase):
+class SavepointTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
@@ -85,7 +85,7 @@ class CheckpointTest(unittest.TestCase):
         code = resume_mod.resume(self.root, "codex", launch=False)
         self.assertEqual(code, 0)
         self.assertTrue(
-            (self.root / ".checkpoint" / "resume-prompt.md").is_file())
+            (self.root / ".savepoint" / "resume-prompt.md").is_file())
 
 
 if __name__ == "__main__":

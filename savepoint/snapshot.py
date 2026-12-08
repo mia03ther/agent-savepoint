@@ -1,11 +1,11 @@
-"""`checkpoint snapshot`: record a portable checkpoint.
+"""`savepoint snapshot`: record a portable savepoint.
 
-Writes `.checkpoint/<timestamp>-<slug>/HANDOFF.md` (human-readable) and
+Writes `.savepoint/<timestamp>-<slug>/HANDOFF.md` (human-readable) and
 `handoff.json` (machine-readable, schema v1).
 
 Fields: goal, plan, files_touched (from `git status`, with sha256),
 decisions, open_questions, plus repo context (branch HEAD, agent,
-transcript path if given). `--auto` reuses the previous checkpoint's
+transcript path if given). `--auto` reuses the previous savepoint's
 goal/plan/decisions/questions and only refreshes the file list — this is
 what the hooks call after every turn, so the agent never has to
 remember to save anything.
@@ -43,7 +43,7 @@ def render_handoff(record: dict) -> str:
         "",
         f"**Goal:** {record.get('goal') or '(not set)'}",
         "",
-        f"**Checkpoint:** `{record.get('id')}`  •  created "
+        f"**Savepoint:** `{record.get('id')}`  •  created "
         f"{record.get('created_at')}  •  agent: {record.get('agent') or '-'}",
         "",
         "## Plan",
@@ -67,7 +67,7 @@ def render_handoff(record: dict) -> str:
     questions = record.get("open_questions") or []
     lines += [f"- {q}" for q in questions] or ["(none recorded)"]
     lines += ["", "## Resume", "",
-              "Run `checkpoint resume --into <claude|codex>` in the repo root,",
+              "Run `savepoint resume --into <claude|codex>` in the repo root,",
               "or read this file and continue from the plan above.",
               f"Machine-readable copy: `handoff.json` (schema v{util.SCHEMA_VERSION}).",
               ""]
@@ -78,11 +78,11 @@ def snapshot(cwd: Path, goal=None, plan=None, decisions=None,
              open_questions=None, agent=None, transcript=None,
              auto=False, note=None) -> Path:
     root = util.git_root(cwd) or cwd
-    base = root / util.CHECKPOINT_DIRNAME
+    base = root / util.SAVEPOINT_DIRNAME
 
     previous = None
     if auto:
-        prev_dir = util.latest_checkpoint(cwd)
+        prev_dir = util.latest_savepoint(cwd)
         if prev_dir is not None:
             previous = util.load_record(prev_dir)
 
@@ -101,13 +101,13 @@ def snapshot(cwd: Path, goal=None, plan=None, decisions=None,
     now = datetime.now(timezone.utc)
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     slug = _slug(goal or "task")
-    checkpoint_id = f"{stamp}-{slug}"
-    out_dir = base / checkpoint_id
+    savepoint_id = f"{stamp}-{slug}"
+    out_dir = base / savepoint_id
 
     files = util.git_status_files(root)
     record = {
         "schema_version": util.SCHEMA_VERSION,
-        "id": checkpoint_id,
+        "id": savepoint_id,
         "created_at": now.isoformat().replace("+00:00", "Z"),
         "goal": goal,
         "plan": plan or [],

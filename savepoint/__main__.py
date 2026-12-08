@@ -1,4 +1,4 @@
-"""Entry point for `python -m checkpoint`."""
+"""Entry point for `python -m savepoint`."""
 
 from .cli import main
 

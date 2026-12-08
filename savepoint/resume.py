@@ -1,8 +1,8 @@
-"""`checkpoint resume --into <claude|codex>`: resume in another agent.
+"""`savepoint resume --into <claude|codex>`: resume in another agent.
 
-Reads the latest checkpoint (or `--checkpoint <dir>`), writes a
-resume prompt (`.checkpoint/resume-prompt.md`), and launches the target
-agent's own CLI with the checkpoint as its initial context:
+Reads the latest savepoint (or `--savepoint <dir>`), writes a
+resume prompt (`.savepoint/resume-prompt.md`), and launches the target
+agent's own CLI with the savepoint as its initial context:
 
   claude:  `claude "<prompt>"`
   codex:   `codex exec "<prompt>"`
@@ -31,31 +31,31 @@ TARGETS = {
 
 def build_prompt(record: dict) -> str:
     return (
-        "You are resuming a long agent task from a verified checkpoint. "
-        "Do not restart from scratch: read the checkpoint below, verify "
+        "You are resuming a long agent task from a verified savepoint. "
+        "Do not restart from scratch: read the savepoint below, verify "
         "the files it names still match, then continue from the plan.\n\n"
         + render_handoff(record)
     )
 
 
-def resume(cwd: Path, target: str, checkpoint_dir: Path | None = None,
+def resume(cwd: Path, target: str, savepoint_dir: Path | None = None,
            launch: bool = True) -> int:
     if target not in TARGETS:
         print(f"unknown target: {target} (use claude or codex)",
               file=sys.stderr)
         return 2
-    if checkpoint_dir is None:
-        checkpoint_dir = util.latest_checkpoint(cwd)
-    if checkpoint_dir is None or not (checkpoint_dir / "handoff.json").is_file():
-        print("no checkpoint found under .checkpoint/", file=sys.stderr)
+    if savepoint_dir is None:
+        savepoint_dir = util.latest_savepoint(cwd)
+    if savepoint_dir is None or not (savepoint_dir / "handoff.json").is_file():
+        print("no savepoint found under .savepoint/", file=sys.stderr)
         return 2
 
-    record = util.load_record(checkpoint_dir)
+    record = util.load_record(savepoint_dir)
     prompt = build_prompt(record)
-    prompt_path = util.checkpoint_root(cwd) / "resume-prompt.md"
+    prompt_path = util.savepoint_root(cwd) / "resume-prompt.md"
     prompt_path.parent.mkdir(parents=True, exist_ok=True)
     prompt_path.write_text(prompt, encoding="utf-8")
-    print(f"checkpoint: {record.get('id')}")
+    print(f"savepoint: {record.get('id')}")
     print(f"resume prompt written to {prompt_path}")
 
     spec = TARGETS[target]

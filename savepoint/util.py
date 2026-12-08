@@ -1,4 +1,4 @@
-"""Shared helpers: token estimation, file hashing, checkpoint discovery.
+"""Shared helpers: token estimation, file hashing, savepoint discovery.
 
 No vendor API calls anywhere in this package. Token budget is estimated
 as chars / 4, the standard rough rule, so compression never needs a
@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 
 SCHEMA_VERSION = 1
-CHECKPOINT_DIRNAME = ".checkpoint"
+SAVEPOINT_DIRNAME = ".savepoint"
 
 
 def estimate_tokens(text: str) -> int:
@@ -59,9 +59,9 @@ def git_status_files(root: Path) -> list[dict]:
 
     Returns [{path, status, sha256 or None}]. Outside a git repo, or
     when git is unavailable, returns an empty list (never crashes).
-    Checkpoint files under `.checkpoint/` are excluded: the snapshot
+    Savepoint files under `.savepoint/` are excluded: the snapshot
     itself writes there, so counting them would make every verify
-    report its own checkpoint as UNMENTIONED.
+    report its own savepoint as UNMENTIONED.
     """
     try:
         out = subprocess.run(
@@ -81,7 +81,7 @@ def git_status_files(root: Path) -> list[dict]:
         # Renames look like "old -> new"; keep the new path.
         if " -> " in path:
             path = path.split(" -> ", 1)[1]
-        if path == CHECKPOINT_DIRNAME or path.startswith(CHECKPOINT_DIRNAME + "/"):
+        if path == SAVEPOINT_DIRNAME or path.startswith(SAVEPOINT_DIRNAME + "/"):
             continue
         full = root / path
         sha = sha256_file(full) if full.is_file() else None
@@ -89,13 +89,13 @@ def git_status_files(root: Path) -> list[dict]:
     return files
 
 
-def checkpoint_root(cwd: Path) -> Path:
+def savepoint_root(cwd: Path) -> Path:
     root = git_root(cwd) or cwd
-    return root / CHECKPOINT_DIRNAME
+    return root / SAVEPOINT_DIRNAME
 
 
-def list_checkpoints(cwd: Path) -> list[Path]:
-    base = checkpoint_root(cwd)
+def list_savepoints(cwd: Path) -> list[Path]:
+    base = savepoint_root(cwd)
     if not base.is_dir():
         return []
     dirs = [d for d in base.iterdir()
@@ -103,18 +103,18 @@ def list_checkpoints(cwd: Path) -> list[Path]:
     return sorted(dirs, key=lambda d: d.name)
 
 
-def latest_checkpoint(cwd: Path) -> Path | None:
-    found = list_checkpoints(cwd)
+def latest_savepoint(cwd: Path) -> Path | None:
+    found = list_savepoints(cwd)
     return found[-1] if found else None
 
 
-def load_record(checkpoint_dir: Path) -> dict:
-    with open(checkpoint_dir / "handoff.json", encoding="utf-8") as f:
+def load_record(savepoint_dir: Path) -> dict:
+    with open(savepoint_dir / "handoff.json", encoding="utf-8") as f:
         return json.load(f)
 
 
-def save_record(checkpoint_dir: Path, record: dict) -> None:
-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    with open(checkpoint_dir / "handoff.json", "w", encoding="utf-8") as f:
+def save_record(savepoint_dir: Path, record: dict) -> None:
+    savepoint_dir.mkdir(parents=True, exist_ok=True)
+    with open(savepoint_dir / "handoff.json", "w", encoding="utf-8") as f:
         json.dump(record, f, ensure_ascii=False, indent=2)
         f.write("\n")

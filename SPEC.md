@@ -1,37 +1,37 @@
-# blackbox-handoff — v0.1 spec
+# agent-savepoint — v0.1 spec
 
-> Positioning: **the black-box recorder for long agent tasks.**
-> Auto-snapshots on turn-end / crash / rate-limit, verifies the checkpoint
+> Positioning: **the save point for long agent tasks.**
+> Auto-snapshots on turn-end / crash / rate-limit, verifies the savepoint
 > against the real files, and compresses it to a portable, commit-able
 > file any agent can resume from.
 
 ## What v0.1 does
 
-1. **`checkpoint snapshot`** — records goal, plan, files touched (from
+1. **`savepoint snapshot`** — records goal, plan, files touched (from
    `git status`, with sha256), decisions and open questions into
-   `.checkpoint/<timestamp>-<slug>/HANDOFF.md` + `handoff.json`
-   (schema v1). `--auto` reuses the previous checkpoint's goal/plan/
+   `.savepoint/<timestamp>-<slug>/HANDOFF.md` + `handoff.json`
+   (schema v1). `--auto` reuses the previous savepoint's goal/plan/
    decisions and only refreshes the file list, so hooks can call it
    after every turn without the agent remembering anything.
-2. **`checkpoint verify`** — diffs every claimed file against the
+2. **`savepoint verify`** — diffs every claimed file against the
    filesystem and `git status`. Reports OK / CHANGED / MISSING per file,
-   plus files touched since that the checkpoint never mentioned.
-   Exit 0 = all claims verified, 1 = stale, 2 = no checkpoint.
-3. **`checkpoint compress --budget N`** — fixed-budget *extractive*
+   plus files touched since that the savepoint never mentioned.
+   Exit 0 = all claims verified, 1 = stale, 2 = no savepoint.
+3. **`savepoint compress --budget N`** — fixed-budget *extractive*
    compression, no LLM call. Priority: goal, decisions, open questions
    always kept; plan steps kept in order until the budget runs out;
    file entries trimmed to path + short sha. Writes
    `handoff.compressed.json` + `HANDOFF.compressed.md` and reports
    exactly what was dropped and a fidelity score.
-4. **`checkpoint resume --into <claude|codex>`** — writes
-   `.checkpoint/resume-prompt.md` and launches the target agent's own
-   CLI with the checkpoint as initial context (`claude "<prompt>"`,
+4. **`savepoint resume --into <claude|codex>`** — writes
+   `.savepoint/resume-prompt.md` and launches the target agent's own
+   CLI with the savepoint as initial context (`claude "<prompt>"`,
    `codex exec "<prompt>"`). If the binary is not installed it fails
    loudly with the exact command to run manually — it never pretends
    to have launched anything. `--no-launch` only writes the prompt.
-5. **Auto-checkpoint hooks (examples)** — Claude Code Stop hook
+5. **Auto-savepoint hooks (examples)** — Claude Code Stop hook
    (`hooks/claude-code-stop.sh` + settings example) and a Codex
-   wrapper (`hooks/codex-auto-checkpoint.sh`) that snapshots even when
+   wrapper (`hooks/codex-auto-savepoint.sh`) that snapshots even when
    the agent exits non-zero (crash / rate-limit death).
 6. **Stdlib only, no vendor API calls.** No server, no account, no
    gateway, no proxy, no token handling. Works in any git repo;
@@ -67,15 +67,15 @@ Goal: prove a killed task can resume in a *different* agent.
    across 3+ files) with the Stop hook installed.
 2. Mid-task, kill the agent process (`kill`, terminal close, or just
    let it hit a rate limit). Do **not** ask it to save anything.
-3. Run `checkpoint verify` — it must show the last auto-snapshot and
+3. Run `savepoint verify` — it must show the last auto-snapshot and
    flag any file the agent touched after that snapshot as
    UNMENTIONED (expected), with no false OKs.
-4. Run `checkpoint resume --into codex` and continue the same task
+4. Run `savepoint resume --into codex` and continue the same task
    in Codex. The new agent must be able to state the goal, the plan,
-   and what is already done, from the checkpoint alone.
+   and what is already done, from the savepoint alone.
 5. Pass criteria: the Codex session finishes the task without
    re-doing completed work and without asking for information that
-   was in the checkpoint. Fail criteria: the checkpoint is stale
+   was in the savepoint. Fail criteria: the savepoint is stale
    and `verify` did not catch it, or the resumed agent cannot tell
    what was already done.
 
@@ -87,9 +87,9 @@ before the test passes for real.
 
 | Project | Stars | What it does | Gap this project owns |
 |---|---|---|---|
-| [CatchUp](https://github.com/wilbeibi/catchup) | 88 | Transcript replay into another agent | No checkpointing, crash recovery, or compression |
+| [CatchUp](https://github.com/wilbeibi/catchup) | 88 | Transcript replay into another agent | No savepointing, crash recovery, or compression |
 | [cross-agent-handoff](https://github.com/kristianrolando/cross-agent-handoff) | 0 (created 4 Dec 2026) | `HANDOFF.md` skill schema | Agent must remember to write it; no crash recovery or verification |
-| [Codeg](https://github.com/spacering-net/codeg) | 4,891 | Multi-agent workspace, sessions travel | No crash recovery, compression, or portable checkpoint file |
+| [Codeg](https://github.com/spacering-net/codeg) | 4,891 | Multi-agent workspace, sessions travel | No crash recovery, compression, or portable savepoint file |
 | [T3 Code](https://github.com/pingdotgg/t3code) | 92,382 | Control plane over official CLIs | Sessions live inside T3; nothing portable if it dies |
 
 ## Still missing for v0.1 (known gaps, not hidden)

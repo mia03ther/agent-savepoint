@@ -2,7 +2,7 @@
 
 **Goal:** Migrate the auth module to sessions
 
-**Checkpoint:** `20261208T080000Z-migrate-the-auth-module-to-sessions`  •  created 2026-12-08T08:00:00Z  •  agent: claude
+**Savepoint:** `20261208T080000Z-migrate-the-auth-module-to-sessions`  •  created 2026-12-08T08:00:00Z  •  agent: claude
 
 ## Plan
 
@@ -26,6 +26,6 @@
 
 ## Resume
 
-Run `checkpoint resume --into <claude|codex>` in the repo root,
+Run `savepoint resume --into <claude|codex>` in the repo root,
 or read this file and continue from the plan above.
 Machine-readable copy: `handoff.json` (schema v1).
