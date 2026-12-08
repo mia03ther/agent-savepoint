@@ -1,5 +1,7 @@
 # agent-savepoint
 
+[![linux.do](https://shorturl.at/ggSqS)](https://linux.do)
+
 > **The save point for long agent tasks.**
 > Auto-saves on turn-end / crash / rate-limit, verifies the savepoint
 > against the real files, and compresses it to a portable, commit-able
@@ -106,9 +108,8 @@ SPEC.md                # v0.1 spec: what it does, what it does NOT do, weekend t
 
 ## Community / 社区
 
-- Community: [LINUX DO](https://linux.do) — friend link to be added
-  after the launch post.
-  <!-- TODO: LINUX DO friend link — replace with the launch thread URL after the first LINUX DO post. -->
+- Community: [LINUX DO](https://linux.do) — this project is shared on
+  LINUX DO, see the launch post (link added after the post is approved).
 
 ## License / 许可证
 
