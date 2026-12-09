@@ -1,4 +1,4 @@
-# agent-savepoint — v0.1 spec
+# agent-savepoint — spec (v0.1, v0.2)
 
 > Positioning: **the save point for long agent tasks.**
 > Auto-snapshots on turn-end / crash / rate-limit, verifies the savepoint
@@ -37,6 +37,51 @@
    gateway, no proxy, no token handling. Works in any git repo;
    degrades gracefully outside one (empty file list, never crashes).
 
+## What v0.2 adds
+
+1. **Native transcript importers** (`savepoint/transcripts/`). Claude Code
+   (`~/.claude/projects/<cwd>/<id>.jsonl`) and Codex rollouts
+   (`~/.codex/sessions/.../rollout-*.jsonl`, current envelope format,
+   older bare format, TypeScript-era `.json`). Extracted, never
+   summarised: first / last prompt, last agent message, the agent's own
+   todo list with statuses (`TodoWrite`, `TaskCreate`/`TaskUpdate`,
+   `update_plan`), files edited (Edit/Write/MultiEdit/NotebookEdit,
+   `apply_patch` in any of its forms, subagent edits), compactions, API
+   errors, and the end state: `turn_complete`, `incomplete` (transcript
+   stops mid-turn: killed / crashed), `interrupted`, `rate_limited`,
+   `context_limit`, `api_error`. Unknown line types and corrupt lines
+   (a half-written last line) are skipped, never fatal. Obvious secrets
+   are redacted. `--transcript claude|codex` finds the newest session of
+   the current repo (matched on the session's recorded cwd), which is the
+   crash-recovery path when no hook fired.
+2. **Schema v2.** Plan steps carry a status; files carry a state
+   (`uncommitted` / `committed` since the task base commit, recorded in
+   `repo.base` and inherited across `--auto` snapshots); `session`
+   (importer output) and `event` (hook / wrapper event) fields. v1
+   savepoints are upgraded in memory when read.
+3. **`savepoint hook <claude-code|codex>`**: one entry point for Claude
+   Code (`Stop`, `StopFailure`, `PreCompact`, `SessionEnd`) and Codex
+   (`Stop`, `PreCompact`, `SessionEnd`, legacy `notify`) hooks. Always
+   exits 0, never writes to stdout, optional `--keep-auto N` retention.
+   `StopFailure` matters: Claude Code does not fire `Stop` when a turn
+   dies on an API error, so v0.1 never saved on a rate-limit death.
+4. **Verify** also flags files changed by commits made after the
+   savepoint (they used to produce false OKs), treats a recorded deletion
+   that is still deleted as OK, and resolves paths against the repo the
+   savepoint lives in (portable across clones). `--json` output.
+5. **Compress** measures the budget on the rendered markdown with a
+   CJK-aware estimate, keeps plans as a strict prefix (or progress-aware
+   when statuses are known), shows omitted ranges in place, and reports
+   fidelity over content characters (always 0–1).
+6. **Resume** is interactive by default for both agents (`codex exec`
+   is read-only by default and could not continue an editing task),
+   `--exec` for headless runs, `--budget N` to use the compressed
+   savepoint, agent flags after `--`, verification results in the
+   prompt, long prompts passed via the prompt file.
+7. **`list`, `prune`**, auto snapshots skipped when nothing changed,
+   atomic writes, unique savepoint ids, `--done` / `--doing` / `--resolve`
+   / `--base` / `--exit-code` on `snapshot`.
+
 ## What v0.1 explicitly does NOT do
 
 - **No transcript-dump-only fork.** `resume` carries verified state
@@ -64,7 +109,8 @@
 Goal: prove a killed task can resume in a *different* agent.
 
 1. Start a real 40-minute task in Claude Code (e.g. a small refactor
-   across 3+ files) with the Stop hook installed.
+   across 3+ files) with the hooks from
+   `hooks/claude-code-settings.example.json` installed.
 2. Mid-task, kill the agent process (`kill`, terminal close, or just
    let it hit a rate limit). Do **not** ask it to save anything.
 3. Run `savepoint verify` — it must show the last auto-snapshot and
@@ -92,18 +138,26 @@ before the test passes for real.
 | [Codeg](https://github.com/spacering-net/codeg) | 4,891 | Multi-agent workspace, sessions travel | No crash recovery, compression, or portable savepoint file |
 | [T3 Code](https://github.com/pingdotgg/t3code) | 92,382 | Control plane over official CLIs | Sessions live inside T3; nothing portable if it dies |
 
-## Still missing for v0.1 (known gaps, not hidden)
+## Still missing (known gaps, not hidden)
 
-- **No live-agent test yet.** The CLI is unit-tested locally, but no
-  real Claude Code / Codex binary exists in this environment, so the
-  `--launch` path and the hooks are untested against real agents.
-  The weekend test above is the first real run.
-- **Transcript parsing is out of scope.** Snapshots record the
-  transcript *path* only; they do not parse transcripts. Importers
-  for Claude Code / Codex native session formats are v0.2 work.
-- **Compression is extractive only.** It trims; it does not
-  summarise. A fidelity score is reported, but a badly-cut plan is
-  still a badly-cut plan — v0.2 can add an optional LLM pass.
-- **No Windows testing.** Developed and tested on Linux; `claude` /
-  `codex` launch paths assume a Unix-like shell.
+- **No live-agent test yet.** The CLI is unit-tested (94 tests), the
+  hook entry point is tested end to end with recorded event payloads,
+  and the Codex wrapper was checked against SIGINT / SIGTERM / SIGHUP
+  with a fake `codex`. But no full real Claude Code / Codex session has
+  been killed and resumed yet; the weekend test above is still the
+  first real run.
+- **Transcript formats are not stable interfaces.** The importers were
+  written against a real Claude Code 2.1.x transcript and the documented
+  Codex rollout / hook formats; the test fixtures are synthetic. Both
+  vendors change these formats; the importers skip what they do not
+  recognise, so a format change degrades the extraction instead of
+  crashing, but it can still need an update.
+- **Compression is extractive only.** It keeps or cuts; it does not
+  summarise. A badly-cut plan is still a badly-cut plan; the
+  progress-aware order and the in-place "omitted" markers only make the
+  cut visible. An optional LLM pass remains out of scope.
+- **Windows is experimental.** CI runs the suite on Windows but does
+  not fail the build on it yet. `savepoint hook` is cross-platform; the
+  `hooks/*.sh` scripts need bash. `resume` on Windows always passes the
+  short pointer prompt (cmd.exe shims cannot take the full prompt).
 - **No demo GIF yet.** Deliberately. See the weekend test.

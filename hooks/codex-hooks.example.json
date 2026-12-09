@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "savepoint hook codex --keep-auto 50", "timeout": 30}]}
+    ],
+    "PreCompact": [
+      {"hooks": [{"type": "command", "command": "savepoint hook codex --keep-auto 50", "timeout": 30}]}
+    ],
+    "SessionEnd": [
+      {"hooks": [{"type": "command", "command": "savepoint hook codex", "timeout": 3}]}
+    ]
+  }
+}
