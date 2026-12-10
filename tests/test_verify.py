@@ -3,6 +3,8 @@
 import json
 import os
 import shutil
+import stat
+import sys
 import unittest
 
 from helpers import RepoTestCase
@@ -59,7 +61,15 @@ class VerifyTest(RepoTestCase):
         snap.take_snapshot(self.root, goal="G")
         clone = self.tmp / "elsewhere"
         shutil.copytree(self.root, clone)
-        shutil.rmtree(self.root)
+
+        def _remove_readonly(func, path, _exc):
+            os.chmod(path, stat.S_IWRITE)
+            func(path)
+
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(self.root, onexc=_remove_readonly)
+        else:
+            shutil.rmtree(self.root, onerror=_remove_readonly)
         result = verify_mod.check(clone)
         self.assertTrue(result["ok"], result)
         self.assertEqual(os.path.realpath(result["root"]), os.path.realpath(clone))
