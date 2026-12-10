@@ -1,42 +1,21 @@
-"""Smoke tests for agent-savepoint v0.1. Stdlib only.
+"""Smoke tests for agent-savepoint (the original v0.1 suite). Stdlib only.
 
 Run:  python -m unittest discover -s tests -v
 """
 
 import json
-import subprocess
-import sys
-import tempfile
 import unittest
-from pathlib import Path
+from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from helpers import RepoTestCase
 
-from savepoint import compress as compress_mod  # noqa: E402
-from savepoint import snapshot as snapshot_mod  # noqa: E402
-from savepoint import verify as verify_mod  # noqa: E402
-from savepoint import resume as resume_mod  # noqa: E402
-
-
-def _git(*args, cwd):
-    subprocess.run(["git", *args], cwd=cwd, check=True,
-                   capture_output=True, text=True)
+from savepoint import compress as compress_mod
+from savepoint import resume as resume_mod
+from savepoint import snapshot as snapshot_mod
+from savepoint import verify as verify_mod
 
 
-class SavepointTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        _git("init", "-b", "main", cwd=self.root)
-        _git("config", "user.email", "test@example.com", cwd=self.root)
-        _git("config", "user.name", "Test", cwd=self.root)
-        (self.root / "a.py").write_text("print(1)\n", encoding="utf-8")
-        _git("add", ".", cwd=self.root)
-        _git("commit", "-m", "init", cwd=self.root)
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
+class SavepointTest(RepoTestCase):
     def test_snapshot_writes_handoff_and_json(self):
         out = snapshot_mod.snapshot(
             self.root, goal="Do the thing", plan=["step one"],
@@ -44,19 +23,19 @@ class SavepointTest(unittest.TestCase):
         self.assertTrue((out / "HANDOFF.md").is_file())
         record = json.loads((out / "handoff.json").read_text())
         self.assertEqual(record["goal"], "Do the thing")
-        self.assertEqual(record["schema_version"], 1)
+        self.assertEqual(record["schema_version"], 2)
 
     def test_verify_ok_then_stale_after_edit(self):
         (self.root / "a.py").write_text("print(2)\n", encoding="utf-8")
         snapshot_mod.snapshot(self.root, goal="Edit a.py")
-        self.assertEqual(verify_mod.verify(self.root), 0)
+        self.assertEqual(self.quiet(verify_mod.verify, self.root)[0], 0)
         (self.root / "a.py").write_text("print(3)\n", encoding="utf-8")
-        self.assertEqual(verify_mod.verify(self.root), 1)
+        self.assertEqual(self.quiet(verify_mod.verify, self.root)[0], 1)
 
     def test_verify_flags_unmentioned_change(self):
         snapshot_mod.snapshot(self.root, goal="Nothing touched")
         (self.root / "b.py").write_text("x=1\n", encoding="utf-8")
-        self.assertEqual(verify_mod.verify(self.root), 1)
+        self.assertEqual(self.quiet(verify_mod.verify, self.root)[0], 1)
 
     def test_compress_stays_within_budget(self):
         record = {
@@ -75,14 +54,21 @@ class SavepointTest(unittest.TestCase):
 
     def test_resume_without_binary_fails_honestly(self):
         snapshot_mod.snapshot(self.root, goal="Resume me")
-        code = resume_mod.resume(self.root, "claude", launch=True)
-        # 'claude' is not installed in this environment: must fail
-        # loudly, not pretend to launch.
+        # Pretend the binary is missing: this used to depend on `claude`
+        # not being installed, so on a dev machine the test launched a real,
+        # interactive Claude Code session.
+        with mock.patch("savepoint.resume.shutil.which", return_value=None), \
+                mock.patch.object(resume_mod, "subprocess") as launcher:
+            code, _, _ = self.quiet(resume_mod.resume, self.root, "claude",
+                                    launch=True)
+        launcher.run.assert_not_called()
+        # must fail loudly, not pretend to launch
         self.assertNotEqual(code, 0)
 
     def test_resume_no_launch_only_writes_prompt(self):
         snapshot_mod.snapshot(self.root, goal="Resume me")
-        code = resume_mod.resume(self.root, "codex", launch=False)
+        code, _, _ = self.quiet(resume_mod.resume, self.root, "codex",
+                                launch=False)
         self.assertEqual(code, 0)
         self.assertTrue(
             (self.root / ".savepoint" / "resume-prompt.md").is_file())

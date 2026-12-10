@@ -1,0 +1,7 @@
+{"id": "legacy-0001", "timestamp": "2025-05-01T10:00:00.000Z", "instructions": "", "git": {"commit_hash": "LEGACYCOMMIT", "branch": "main"}}
+{"record_type": "state"}
+{"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Rename foo to bar"}]}
+{"type": "function_call", "name": "shell", "call_id": "c1", "arguments": "{\"command\": [\"apply_patch\", \"*** Begin Patch\\n*** Update File: lib/foo.py\\n*** Move to: lib/bar.py\\n@@\\n-a\\n+b\\n*** End Patch\"]}"}
+{"record_type": "state"}
+{"type": "function_call_output", "call_id": "c1", "output": "{\"output\":\"Done\"}"}
+{"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Renamed foo to bar."}]}

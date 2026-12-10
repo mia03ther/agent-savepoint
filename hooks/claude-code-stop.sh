@@ -1,25 +1,17 @@
 #!/usr/bin/env bash
-# Claude Code Stop hook: auto-snapshot when an agent turn ends.
-# Claude Code passes a JSON event on stdin (including transcript_path).
-# This script records a savepoint from git status; the agent never has
-# to remember to save anything. Install via the example settings file
-# next to this script. Requires `savepoint` on PATH
-# (pip install the agent-savepoint repo).
-set -euo pipefail
-
-INPUT="$(cat)"
-TRANSCRIPT="$(printf '%s' "$INPUT" | python3 -c \
-  'import json,sys; print(json.load(sys.stdin).get("transcript_path",""))' \
-  2>/dev/null || true)"
-
+# Claude Code hook: auto-savepoint when a turn ends (Stop), dies on an API
+# error such as a rate limit (StopFailure), before compaction (PreCompact)
+# or when the session ends (SessionEnd).
+#
+# Kept so existing installs keep working. New installs can put
+# `savepoint hook claude-code` in the settings file directly (see
+# claude-code-settings.example.json): it reads the same JSON event on
+# stdin, imports the transcript, never blocks the agent and never prints
+# to stdout. Requires `savepoint` on PATH (pip install the repo).
 if command -v savepoint >/dev/null 2>&1; then
-  if [ -n "$TRANSCRIPT" ]; then
-    savepoint snapshot --auto --transcript "$TRANSCRIPT" \
-      --note "claude-code stop hook" >/dev/null 2>&1 || true
-  else
-    savepoint snapshot --auto --note "claude-code stop hook" \
-      >/dev/null 2>&1 || true
-  fi
+  savepoint hook claude-code "$@" >/dev/null || true
+else
+  cat >/dev/null 2>&1 || true   # drain the event so the agent is not blocked
 fi
 # Hooks must exit 0 so they never block the agent.
 exit 0
