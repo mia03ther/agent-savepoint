@@ -61,11 +61,11 @@ savepoint snapshot --auto --transcript claude   # or: --transcript codex
 ```
 
 builds a savepoint from the newest Claude Code / Codex session of this repo:
-the agent's own todo list with statuses, the files it edited, its last
+the agent's own task list with statuses, the files it edited, its last
 message, and how the session ended (rate limit, killed mid-turn, ...).
 
 崩了又没装 hook？对话记录还在磁盘上：`savepoint snapshot --auto --transcript claude`
-（或 `codex`）会从本仓库最新的会话里抽取 Agent 自己的 todo 列表及进度、改过的文件、
+（或 `codex`）会从本仓库最新的会话里抽取 Agent 自己的 task 列表及进度、改过的文件、
 最后一条消息，以及会话是怎么结束的（限流、执行到一半被杀……）。
 
 ## Auto-save hooks / 自动存档
@@ -108,7 +108,7 @@ Claude Code 的 `Stop` 在 API 报错（比如 429 限流）时**不会触发**�
   decisions and open questions after every turn — the agent does not have
   to remember to save anything.
 - **Native transcript import**: reads Claude Code and Codex session files
-  and extracts — never summarises — the agent's own todo list / plan with
+  and extracts — never summarises — the agent's own task list / plan with
   statuses (`TodoWrite`, `TaskCreate`/`TaskUpdate`, Codex `update_plan`), the
   files it edited, the first / last prompt, its last message, and how the
   session ended: `turn_complete`, `incomplete` (killed mid-turn),
@@ -144,7 +144,7 @@ anything: each item is kept verbatim, cut (long free text, marked
      the most recent completed steps. Dropped ranges stay visible in place
      (`… steps 2–9 omitted (8 completed)`) instead of being renumbered away.
 4. Uncommitted files — path + status + sha256 cut to 12 chars (文件只留路径 + 短 hash).
-5. The agent's last message, its todo list (if different from the plan),
+5. The agent's last message, its task list (if different from the plan),
    committed files, the last prompt, repo line, note — in that order.
 6. Transcript path, repo root and session statistics — always dropped.
 
@@ -190,7 +190,7 @@ CLI is missing, `resume` says so and prints a copy-paste-safe command.
 ## Privacy / 隐私
 
 Savepoints are meant to be committed, and transcript import copies some
-text into them (first / last prompt, last agent message, todo items; each
+text into them (first / last prompt, last agent message, task items; each
 clipped to a few hundred characters). Obvious credentials — API keys,
 GitHub / Slack / AWS / Google tokens, bearer tokens, private keys — are
 replaced with `[redacted]`, but that is best-effort: review `.savepoint/`
